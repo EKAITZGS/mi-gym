@@ -1,11 +1,13 @@
 // Hoja «Claude o ChatGPT»: prepara tus datos de entreno en un texto para pegar en otra IA y, si te devuelve
 // una rutina en el formato de la app, enseña los cambios para aplicarlos (nunca se aplican solos).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Modal } from './ui'
 import Icon from './icons'
 import { Button, Field, Segmented } from './ds'
 import { AiProposal } from './Review'
 import { exportText, readReply, AX_KINDS } from './aiExport'
+import { photoPairs, pairsKey } from './photoRead'
+import { loadPhoto } from './photos'
 
 const KEY = 'migym.axopts'
 const loadOpts = () => {
@@ -47,14 +49,42 @@ export default function AiExport({ data, setData, kind: kind0 = 'plan', onClose 
   const saved = loadOpts()
   const [kind, setKind] = useState(kind0)
   const [weeks, setWeeks] = useState(saved.weeks || 8)
-  const [inc, setInc] = useState({ body: saved.body ?? true, sleep: !!saved.sleep, diet: !!saved.diet })
+  const [inc, setInc] = useState({ body: saved.body ?? true, sleep: !!saved.sleep, diet: !!saved.diet, photos: !!saved.photos })
   const [ask, setAsk] = useState('')
   const [copied, setCopied] = useState(null) // true | false (no se pudo) | null
   const [reply, setReply] = useState('')
   const [res, setRes] = useState(null)
   const [st, setSt] = useState(null)
 
-  const text = useMemo(() => exportText(data, { kind, weeks, ...inc, ask }), [data, kind, weeks, inc, ask])
+  // fotos de progreso (antes y ahora de cada pose): se adjuntan al compartir; el texto pide compararlas
+  const pairs = useMemo(() => photoPairs(data), [data])
+  const usePhotos = !!inc.photos && kind !== 'last' && pairs.length > 0
+  const [files, setFiles] = useState([])
+  const pk = pairsKey(pairs)
+  useEffect(() => {
+    if (!usePhotos) return setFiles([])
+    let alive = true
+    ;(async () => {
+      const out = []
+      for (const p of pairs)
+        for (const [ph, when] of [
+          [p.a, 'antes'],
+          [p.b, 'ahora'],
+        ]) {
+          try {
+            const src = await loadPhoto(ph.id)
+            if (!src) continue
+            const blob = await (await fetch(src)).blob()
+            out.push({ id: ph.id, src, file: new File([blob], `${p.pose}-${when}-${ph.date}.jpg`, { type: 'image/jpeg' }) })
+          } catch {}
+        }
+      if (alive) setFiles(out)
+    })()
+    return () => {
+      alive = false
+    }
+  }, [usePhotos, pk])
+  const text = useMemo(() => exportText(data, { kind, weeks, ...inc, photos: usePhotos, ask }), [data, kind, weeks, inc, usePhotos, ask])
   const remember = (o) => {
     try {
       localStorage.setItem(KEY, JSON.stringify({ weeks, ...inc, ...o }))
@@ -65,9 +95,18 @@ export default function AiExport({ data, setData, kind: kind0 = 'plan', onClose 
     setCopied(null)
   }
   const copy = async () => setCopied(await copyText(text))
+  // Compartir (iPhone): el texto y, si están marcadas, las fotos; el texto también queda copiado
   const share = async () => {
+    const fs = usePhotos ? files.map((f) => f.file) : []
+    let withFiles = false
     try {
-      await navigator.share({ text })
+      withFiles = fs.length > 0 && !!navigator.canShare?.({ files: fs })
+    } catch {}
+    try {
+      navigator.clipboard?.writeText(text).catch(() => {})
+    } catch {}
+    try {
+      await navigator.share(withFiles ? { text, files: fs } : { text })
     } catch {}
   }
   const read = () => {
@@ -102,6 +141,7 @@ export default function AiExport({ data, setData, kind: kind0 = 'plan', onClose 
               ? [
                   ['sleep', 'Sueño'],
                   ['diet', 'Dieta'],
+                  ...(pairs.length ? [['photos', 'Fotos']] : []),
                 ]
               : []),
           ].map(([k, l]) => (
@@ -137,6 +177,7 @@ export default function AiExport({ data, setData, kind: kind0 = 'plan', onClose 
           </Button>
         )}
       </div>
+      {usePhotos && canShare && <p className="small muted mt-1">«Compartir…» manda el texto y las fotos juntos.</p>}
       {copied === false && <p className="small hint-warn">No se pudo copiar solo: abre «Ver el texto», mantén pulsado y copia.</p>}
       {copied === true && (
         <div className="ax-open">
@@ -149,6 +190,16 @@ export default function AiExport({ data, setData, kind: kind0 = 'plan', onClose 
               Claude
             </a>
           </div>
+          {usePhotos && files.length > 0 && (
+            <>
+              <p className="small m-0 mt-2">Y adjunta estas {files.length} fotos (mantén pulsada cada una → Guardar en Fotos):</p>
+              <div className="ax-photos">
+                {files.map((f) => (
+                  <img key={f.id} src={f.src} alt="" />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
       <details className="ax-prev">

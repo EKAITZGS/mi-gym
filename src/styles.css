@@ -2812,3 +2812,9 @@ button.setn.beat { border-color: var(--ok); color: var(--ok); box-shadow: inset 
 .ai-free:first-of-type { border-top: 0; }
 .ai-free input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 .ai-rest .small.muted.m-0 { margin-bottom: var(--sp-1); }
+/* Fotos de progreso: lectura de la IA */
+.ph-read { margin-top: var(--sp-4); }
+.ph-read .card-h .badge { margin-left: auto; }
+.ph-read-list { margin: var(--sp-2) 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ax-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-2); }
+.ax-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-sm); -webkit-touch-callout: default; }

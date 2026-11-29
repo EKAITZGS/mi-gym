@@ -10,6 +10,7 @@ import { FEELINGS } from './coach.js'
 import { GOALS, MINUTES } from './plans'
 import { levelOf, planForAi, catalogForAi, buildProposal } from './aiPlan'
 import { sexOf } from './sex'
+import { photoPairs } from './photoRead'
 
 export const AX_KINDS = { plan: 'Un plan', progress: 'Cómo voy', last: 'Último entreno' }
 const AIMS = { lose: 'definir (perder grasa)', keep: 'recomposición (mantener peso)', gain: 'ganar músculo' }
@@ -178,6 +179,17 @@ function dietBlock(data, from) {
   return `- Dieta: ${days.length} ${days.length === 1 ? 'día apuntado' : 'días apuntados'}, media ${Math.round(kcal)} kcal y ${Math.round(p)} g de proteína al día${goal.kcal ? ` (mis objetivos: ${goal.kcal} kcal y ${goal.protein} g)` : ''}`
 }
 
+// Fotos de progreso que se adjuntan (antes y ahora de cada pose): se pide compararlas
+function photosBlock(data) {
+  const pairs = photoPairs(data)
+  if (!pairs.length) return ''
+  return [
+    'Te adjunto mis fotos de progreso, en este orden:',
+    ...pairs.map((p) => `- ${p.pose}: antes (${dayLbl(p.a.date)}-${p.a.date.slice(0, 4)}) y ahora (${dayLbl(p.b.date)}-${p.b.date.slice(0, 4)})`),
+    'Compáralas con sinceridad: ¿se ve menos grasa o más músculo (abdomen y cintura, pecho, hombros, brazos, espalda, piernas), igual, o no se puede saber por la luz, el ángulo o la postura? Relaciónalo con mi peso y mi cintura. Si no te llegan las fotos, dímelo.',
+  ].join('\n')
+}
+
 const ASK = {
   plan: 'Eres un entrenador personal experto en fuerza e hipertrofia. Abajo están mis datos reales exportados de mi app de gimnasio (MI-GYM). Revisa mi rutina con esos números (progreso por ejercicio, series por músculo, estancamientos, molestias, tiempo y material) y hazme un plan para las próximas semanas: qué mantener, qué cambiar y por qué. Sé concreto: ejercicios, series, repeticiones, RIR y descanso. No inventes datos que no estén aquí; si te falta algo importante, pregúntamelo.',
   progress: 'Eres un entrenador personal experto en fuerza e hipertrofia. Abajo están mis datos reales exportados de mi app de gimnasio (MI-GYM). Analiza mi progreso: qué está mejorando, qué está estancado y por qué puede ser, si el volumen por músculo y la frecuencia son adecuados, y dame de 3 a 5 cambios concretos para las próximas semanas. Usa mis números; no inventes datos que no estén aquí.',
@@ -249,6 +261,7 @@ export function exportText(data, opts = {}, now = new Date()) {
     inP.length ? sec('Evolución por ejercicio', progressBlock(data, from, now)) : null,
     inP.length ? sec('Series por músculo (las de músculo secundario cuentan la mitad)', muscleBlock(data, from, span)) : null,
     extra ? sec('Cuerpo y descanso', extra) : null,
+    opts.photos ? sec('Fotos de progreso', photosBlock(data)) : null,
     inP.length ? sec('Entrenos', `${legend}\n\n${inP.map((s) => sessionBlock(s, data)).join('\n\n')}`) : null,
     kind === 'plan' ? FORMAT(data) : null,
   ]

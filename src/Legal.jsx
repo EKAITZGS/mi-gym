@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 
-export const LEGAL_VERSION = '2026-11-17'
+export const LEGAL_VERSION = '2026-11-29'
 
 export default function LegalModal({ onClose, tab: tab0 = 'privacy' }) {
   const [tab, setTab] = useState(tab0)
@@ -23,7 +23,7 @@ export default function LegalModal({ onClose, tab: tab0 = 'privacy' }) {
           <p>Lo que tú apuntas: rutina, entrenos (series, pesos, repeticiones, sensaciones y molestias), comidas, peso y cintura, fotos de progreso, y las preferencias de la app. Si conectas un reloj Polar: entrenos con pulso, pasos, calorías, sueño y recarga nocturna.</p>
           <h4>Dónde están</h4>
           <ul>
-            <li><b>En tu móvil</b> siempre (almacenamiento local). Las fotos de progreso solo están en tu móvil: nunca se suben.</li>
+            <li><b>En tu móvil</b> siempre (almacenamiento local). Las fotos de progreso solo están en tu móvil: nunca se suben a tu cuenta. Solo salen si pides analizarlas con IA o las compartes tú.</li>
             <li><b>En tu cuenta</b> (Supabase): una copia de tus datos (sin fotos) para no perderlos y poder usar otro dispositivo. Solo tú puedes leerla, salvo lo que autorices a un entrenador.</li>
           </ul>
           <h4>Quién puede verlos</h4>
@@ -37,7 +37,7 @@ export default function LegalModal({ onClose, tab: tab0 = 'privacy' }) {
           <h4>Servicios de terceros que usa la app</h4>
           <ul>
             <li><b>Polar</b> (si lo conectas): la app lee tus datos con tu permiso. Puedes revocarlo en Perfil → Reloj → Desconectar.</li>
-            <li><b>Groq</b> (IA, opcional): cuando usas el entrenador IA o la foto de un plato, se envía un resumen de tus datos de entreno o esa foto para obtener la respuesta. No se usa para nada más.</li>
+            <li><b>Groq</b> (IA, opcional): cuando usas el entrenador IA, la foto de un plato o «Analizar con IA» en tus fotos de progreso, se envía un resumen de tus datos de entreno o esas fotos para obtener la respuesta. No se usa para nada más.</li>
             <li><b>Open Food Facts</b>: para buscar productos por nombre o código de barras (solo se envía la búsqueda).</li>
             <li><b>Cloudflare</b>: intermediario técnico para Polar, IA y avisos; no guarda tus datos de entreno.</li>
           </ul>

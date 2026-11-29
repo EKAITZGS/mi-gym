@@ -3,6 +3,8 @@ import { Modal, TrendChart } from './ui'
 import Icon from './icons'
 import { todayStr, uid, num, fmtKg, addDays, fmtDate } from './store'
 import { savePhoto, loadPhoto, deletePhoto, compressImage } from './photos'
+import { photoPairs, pairsKey, analyzePhotos, savedRead, saveRead, VERDICTS } from './photoRead'
+import { groqChat, hasAi } from './ai'
 
 const fmtD = (s) => `${s.slice(8)}/${s.slice(5, 7)}`
 const daysSince = (s) => (s ? Math.round((Date.parse(todayStr()) - Date.parse(s)) / 864e5) : Infinity)
@@ -125,6 +127,66 @@ export function WeightModal({ data, setData, onClose }) {
 }
 
 const poseOf = (p) => p.pose || 'frontal'
+
+// «¿Se nota el cambio?»: la IA compara la primera y la última foto de cada pose (solo si tú lo pides)
+function PhotoRead({ data }) {
+  const pairs = photoPairs(data)
+  const key = pairsKey(pairs)
+  const [res, setRes] = useState(() => savedRead(key)?.res || null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => setRes(savedRead(key)?.res || null), [key])
+  if (!pairs.length) return null
+  const run = async () => {
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await analyzePhotos(data, pairs, loadPhoto, groqChat)
+      saveRead(key, r)
+      setRes(r)
+    } catch (e) {
+      setErr(e.message === 'NO_KEY' ? 'La IA no está disponible: pon tu clave de Groq en Ajustes → Inteligencia artificial.' : e.message)
+    }
+    setBusy(false)
+  }
+  const v = res && VERDICTS[res.verdict]
+  return (
+    <div className="card ph-read">
+      <div className="card-h">
+        <Icon name="sparkle" size={16} />
+        <h3>¿Se nota el cambio?</h3>
+        {v && <span className={'badge ' + v.tone}>{v.label}</span>}
+      </div>
+      {res ? (
+        <>
+          <p className="small m-0">{res.summary}</p>
+          {res.changes.length > 0 && (
+            <ul className="ph-read-list small">
+              {res.changes.map((c, i) => (
+                <li key={i}>{c}</li>
+              ))}
+            </ul>
+          )}
+          {res.tip && <p className="small muted m-0">{res.tip}</p>}
+        </>
+      ) : (
+        <p className="small muted m-0">
+          La IA compara {pairs.map((p) => `tu foto ${p.pose} del ${fmtD(p.a.date)} con la del ${fmtD(p.b.date)}`).join(' y ')}, junto con tu peso y cintura de esas fechas.
+        </p>
+      )}
+      {hasAi() ? (
+        <button className={'btn full mt-2' + (res ? '' : ' primary')} disabled={busy} onClick={run}>
+          <Icon name="sparkle" size={16} /> {busy ? 'Analizando…' : res ? 'Volver a analizar' : 'Analizar con IA'}
+        </button>
+      ) : (
+        <p className="small muted">Para analizarlas, activa la IA en Ajustes → Inteligencia artificial.</p>
+      )}
+      {err && <p className="small hint-warn">{err}</p>}
+      <p className="small muted m-0 mt-1">Al analizarlas, esas fotos se mandan a la IA (Groq) solo para esta respuesta. Es orientativo: la luz y la postura engañan.</p>
+    </div>
+  )
+}
+
 export function PhotosModal({ data, setData, onClose, pose: pose0 = 'frontal' }) {
   const photos = data.body?.photos || []
   const [pose, setPose] = useState(pose0)
@@ -202,6 +264,7 @@ export function PhotosModal({ data, setData, onClose, pose: pose0 = 'frontal' })
           </div>
         </div>
       ))}
+      <PhotoRead data={data} />
       {photos.length > 0 && (
         <>
           <h4>Todas</h4>
