@@ -1007,7 +1007,8 @@ export default function Diet({ data, setData, onBack }) {
         {MEALS.map((m) => {
           const list = entries.filter((e) => e.meal === m)
           const yday = (data.food[addDays(date, -1)] || []).filter((e) => e.meal === m)
-          const favList = [...(data.favMeals || [])].sort((a, b) => (b.meal === m) - (a.meal === m)).slice(0, 4)
+          // favoritas solo en la comida en la que se guardaron (para otra comida: «Gestionar comidas favoritas» → Añadir a…)
+          const favList = (data.favMeals || []).filter((f) => f.meal === m).slice(0, 4)
           const mk = list.reduce((s, e) => s + macros(e).kcal, 0)
           return (
             <div className={'meal' + (list.length ? '' : ' empty')} key={m}>
@@ -1074,9 +1075,27 @@ export default function Diet({ data, setData, onBack }) {
               <div className="grow">
                 <div className="li-t">★ {f.name}</div>
                 <div className="muted small">
+                  {f.meal ? `${f.meal} · ` : ''}
                   {f.items.map((e) => e.name.replace(/ \(.*\)/, '')).join(', ')} · {kcalOf(f.items)} kcal
                 </div>
               </div>
+              <select
+                className="inp sm fav-to"
+                aria-label={`Añadir ${f.name} a una comida de hoy`}
+                value=""
+                onChange={(e) => {
+                  if (!e.target.value) return
+                  copyIn(f.items, e.target.value)
+                  setFavs(false)
+                }}
+              >
+                <option value="">Añadir a…</option>
+                {MEALS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
               <button
                 className="icon-btn"
                 aria-label="Borrar favorita"

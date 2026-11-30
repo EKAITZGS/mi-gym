@@ -2818,3 +2818,4 @@ button.setn.beat { border-color: var(--ok); color: var(--ok); box-shadow: inset 
 .ph-read-list { margin: var(--sp-2) 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .ax-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-2); }
 .ax-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-sm); -webkit-touch-callout: default; }
+.fav-to { width: auto; max-width: 120px; margin-right: var(--sp-1); }
